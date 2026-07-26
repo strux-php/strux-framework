@@ -36,7 +36,7 @@ class RateLimitingMiddleware implements MiddlewareInterface
 	{
 		$ip = $request->getServerParams()['REMOTE_ADDR'] ?? '127.0.0.1';
 		$window = (int) floor(time() / $this->decaySeconds);
-		$cacheKey = $this->keyPrefix . $ip . ':' . $window;
+		$cacheKey = $this->keyPrefix . $ip . '-' . $window;
 
 		try {
 			$current = $this->cache->get($cacheKey, 0);

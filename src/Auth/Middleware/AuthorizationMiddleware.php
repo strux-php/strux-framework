@@ -139,7 +139,7 @@ class AuthorizationMiddleware implements MiddlewareInterface
 
     private function checkAuthorization(
         ReflectionClass|\ReflectionMethod $reflector,
-        User                             $user,
+        mixed                             $user,
         ServerRequestInterface           $request
     ): void {
         $attributes = $reflector->getAttributes(Authorize::class);
