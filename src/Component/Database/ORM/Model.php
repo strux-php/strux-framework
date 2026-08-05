@@ -306,7 +306,7 @@ abstract class Model implements Builder
 
         try {
             $stmt = $pdo->prepare($sql);
-            $stmt->execute($bindings);
+            $stmt->execute(array_map(fn($v) => is_bool($v) ? (int) $v : $v, $bindings));
             return $stmt;
         } catch (PDOException $e) {
             error_log("DB Exec Error: " . $e->getMessage() . " SQL: $sql");

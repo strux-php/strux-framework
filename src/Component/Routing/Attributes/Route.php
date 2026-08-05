@@ -23,14 +23,17 @@ use Attribute;
 class Route
 {
     public string $path;
+
     /** @var array<string> */
-    public array $methods; // Changed from string to array, e.g., ['GET', 'POST']
+    public array $methods;
     public ?string $name;
     public array $defaults;
-    public ?string $toPath = null;    // Redirect to a specific path
-    public ?string $toRoute = null;   // Redirect to a named route
+    public ?string $toPath = null;
+    public ?string $toRoute = null;
+
     /** @var string|array|null */
-    public string|array|null $toAction = null; // Redirect to a controller action [Controller::class, 'method'] or 'Controller::method'
+    public string|array|null $toAction = null;
+
     /** @var array<int, class-string|object> */
     public array $middleware;
 
@@ -48,7 +51,7 @@ class Route
      */
     public function __construct(
         string            $path,
-        array|string      $methods = ['GET'], // Default to GET, allow an array
+        array|string      $methods = ['GET'],
         ?string           $name = null,
         array             $defaults = [],
         ?string           $toPath = null,
@@ -57,7 +60,7 @@ class Route
         array             $middleware = []
     ) {
         $this->path = $path;
-        $this->methods = array_map('strtoupper', (array)$methods); // Ensure an array and uppercase
+        $this->methods = array_map('strtoupper', (array)$methods);
         $this->name = $name;
         $this->defaults = $defaults;
         $this->toPath = $toPath;

@@ -120,7 +120,8 @@ abstract class SqlDialect
                 $operator = ($where['type'] === 'in') ? 'IN' : 'NOT IN';
                 $sql .= $this->quote($where['column']) . " {$operator} ({$placeholders})";
             } elseif ($where['type'] === 'basic') {
-                $sql .= $this->quote($where['column']) . " {$where['operator']} ?";
+                $operator = $where['operator'];
+                $sql .= $this->quote($where['column']) . " {$operator}" . (in_array($operator, ['IS NULL', 'IS NOT NULL']) ? '' : ' ?');
             } elseif ($where['type'] === 'json') {
                 $sql .= $this->compileJsonWhere($where);
             }

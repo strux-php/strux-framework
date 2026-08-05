@@ -70,7 +70,7 @@ class SessionManager implements SessionInterface
                 $table = $this->config->get('session.table', '_sessions');
 
                 if (!$this->tableExists($pdo, $table)) {
-                    $msg = "\033[33mSession Warning: Database table '$table' does not exist. Run 'php console session:init'. Falling back to file session.\033[0m";
+                    $msg = "\033[33mSession Warning: Database table '$table' does not exist. Run 'php bin/console session:init'. Falling back to file session.\033[0m";
 
                     if (PHP_SAPI === 'cli-server' || PHP_SAPI === 'cli') {
                         file_put_contents('php://stderr', $msg . PHP_EOL);

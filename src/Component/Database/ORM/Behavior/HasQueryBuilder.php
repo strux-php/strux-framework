@@ -264,6 +264,26 @@ trait HasQueryBuilder
         return $this->where($callback, null, null, 'OR NOT');
     }
 
+    protected function whereNull(string $column, string $boolean = 'AND'): static
+    {
+        return $this->where($column, 'IS NULL', null, $boolean);
+    }
+
+    protected function whereNotNull(string $column, string $boolean = 'AND'): static
+    {
+        return $this->where($column, 'IS NOT NULL', null, $boolean);
+    }
+
+    protected function orWhereNull(string $column): static
+    {
+        return $this->whereNull($column, 'OR');
+    }
+
+    protected function orWhereNotNull(string $column): static
+    {
+        return $this->whereNotNull($column, 'OR');
+    }
+
     protected function whereRaw(string $sql, array $bindings = [], string $boolean = 'AND'): static
     {
         $builder = $this->_getQueryBuilderInstance();

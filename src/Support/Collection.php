@@ -98,6 +98,11 @@ class Collection implements IteratorAggregate, Countable, JsonSerializable
         return new static(array_map($callback, $this->items));
     }
 
+    public function take(int $count): self
+    {
+        return new static(array_slice($this->items, 0, $count));
+    }
+
     public function filter(callable $callback): self
     {
         return new static(array_values(array_filter($this->items, $callback)));
