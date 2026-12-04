@@ -241,14 +241,12 @@ class CLI
         // --- Server/Utils ---
         $this->register('var:link', 'Link the storage directory to web', fn() => $this->linkStorage());
         $this->register('var:unlink', 'Unlink the storage directory from web', fn() => $this->unlinkStorage());
-        $this->register('run', 'Run dev server', function () {
-            /** @var DirectoryInterface $directoryResolver */
-            $directoryResolver = $this->container->has(DirectoryInterface::class)
-                ? $this->container->get(DirectoryInterface::class)
-                : ContainerBridge::get(DirectoryInterface::class);
-            $publicDir = $directoryResolver->get('public') ?? DirectoryResolver::getDefaults($this->rootPath)['public'];
-            passthru('php -S 127.0.0.1:8000 -t "' . escapeshellarg($publicDir) . '"');
-        });
+        $this->register(
+            'run {port?} [--port=] [--host=]',
+            'Run dev server',
+            fn($port = null, $options = []) => $this->runServer($port, $options)
+        );
+        $this->commands['serve'] = &$this->commands['run {port?} [--port=] [--host=]'];
     }
 
     public function register(string $name, string $description, callable $action): void
@@ -275,7 +273,8 @@ class CLI
                 $option = explode('=', substr($arg, 2));
                 $inputOptions[$option[0]] = $option[1] ?? true;
             } elseif (str_starts_with($arg, '-')) {
-                $inputOptions[substr($arg, 1)] = true;
+                $option = explode('=', substr($arg, 1));
+                $inputOptions[$option[0]] = $option[1] ?? true;
             } else {
                 $inputArgs[] = $arg;
             }
@@ -376,8 +375,14 @@ class CLI
     private function tableExists(PDO $pdo, string $table): bool
     {
         try {
-            $result = $pdo->query("SHOW TABLES LIKE '$table'");
-            return $result->rowCount() > 0;
+            $dialect = match ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)) {
+                'mysql' => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
+                'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
+                'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
+                default => throw new Exception('Unsupported database driver.'),
+            };
+            return $pdo->query($dialect->buildTableExistsQuery($table))->fetchColumn() !== false;
         } catch (Exception $e) {
             return false;
         }

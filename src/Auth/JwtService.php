@@ -30,7 +30,7 @@ class JwtService
     /**
      * Generates a new JWT for a given user object.
      */
-    public function generateToken(object $user): string
+    public function generateToken(object $user, array $claims = []): string
     {
         $pk = method_exists($user, 'getPrimaryKey') ? $user->getPrimaryKey() : 'id';
         $id = $user->{$pk} ?? $user->userId ?? $user->userID ?? null;
@@ -49,7 +49,8 @@ class JwtService
             'sub' => $id,
         ];
 
-        return JWT::encode($payload, $this->secret, $this->algo);
+        // Applications may bind a token to a session without overriding registered claims.
+        return JWT::encode(array_merge($claims, $payload), $this->secret, $this->algo);
     }
 
     /**
@@ -63,7 +64,13 @@ class JwtService
 
         try {
             $key = new Key($this->secret, $this->algo);
-            return JWT::decode($token, $key);
+            $payload = JWT::decode($token, $key);
+            if (($payload->iss ?? null) !== $this->issuer || ($payload->aud ?? null) !== $this->audience
+                || !isset($payload->sub, $payload->exp)
+                || (!is_string($payload->sub) && !is_int($payload->sub))) {
+                return null;
+            }
+            return $payload;
         } catch (Exception $e) {
             return null;
         }

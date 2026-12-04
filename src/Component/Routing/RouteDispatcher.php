@@ -6,7 +6,6 @@ namespace Strux\Component\Routing;
 
 use LogicException;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -26,11 +25,10 @@ use Strux\Component\Exceptions\Http\UnsupportedMediaTypeHttpException;
 use Strux\Component\Http\ApiResponse;
 use Strux\Component\Http\Middleware\Dispatcher as MiddlewareDispatcher;
 use Strux\Component\Http\Response;
-use Strux\Foundation\Container;
+use Strux\Foundation\ContainerInterface;
 
 class RouteDispatcher implements RequestHandlerInterface
 {
-	/** @var Container $container */
 	private ContainerInterface $container;
 	private Router $router;
 	private ParameterResolver $parameterResolver;
@@ -116,7 +114,6 @@ class RouteDispatcher implements RequestHandlerInterface
 		}
 
 		$controllerActionHandler = new class($this->container, $this->parameterResolver, $routeInfo) implements RequestHandlerInterface {
-			/** @var Container $container */
 			private ContainerInterface $container;
 			private ParameterResolver $parameterResolver;
 			private array $routeInfo;

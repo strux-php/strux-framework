@@ -16,6 +16,7 @@ use Strux\Component\Routing\RouteDispatcher;
 use Strux\Component\Routing\Router;
 use Strux\Component\Routing\RouterLoader;
 use Strux\Foundation\Application;
+use Strux\Foundation\ContainerInterface as StruxContainerInterface;
 
 class RouteRegistry extends ServiceRegistry
 {
@@ -46,7 +47,7 @@ class RouteRegistry extends ServiceRegistry
 
 		$this->container->singleton(
 			RouteDispatcher::class,
-			static fn(ContainerInterface $c) => new RouteDispatcher(
+			static fn(StruxContainerInterface $c) => new RouteDispatcher(
 				container: $c,
 				router: $c->get(Router::class),
 				parameterResolver: $c->get(ParameterResolver::class)

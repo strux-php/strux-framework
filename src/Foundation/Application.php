@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Strux\Foundation;
 
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -265,9 +264,7 @@ class Application
      */
     public function addSingleton(string $abstract, mixed $concrete = null): self
     {
-        if (method_exists($this->container, 'singleton')) {
-            $this->container->singleton($abstract, $concrete);
-        }
+        $this->container->singleton($abstract, $concrete);
         return $this;
     }
 
@@ -280,9 +277,7 @@ class Application
      */
     public function addTransient(string $abstract, mixed $concrete = null): self
     {
-        if (method_exists($this->container, 'bind')) {
-            $this->container->bind($abstract, $concrete);
-        }
+        $this->container->bind($abstract, $concrete);
         return $this;
     }
 

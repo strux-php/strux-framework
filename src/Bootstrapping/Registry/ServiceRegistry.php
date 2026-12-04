@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace Strux\Bootstrapping\Registry;
 
-use Psr\Container\ContainerInterface;
 use Strux\Component\Config\Config;
 use Strux\Foundation\Application;
-use Strux\Foundation\Container;
+use Strux\Foundation\ContainerInterface;
 use Strux\Support\ContainerBridge;
 
 abstract class ServiceRegistry implements ServiceRegistryInterface
 {
-	/** @var Container $container */
+	/** @var ContainerInterface|null $container */
 	protected ?ContainerInterface $container = null;
 	protected ?Config $config = null;
 
 	public function __construct(
-		/** @var Container $container */
+		/** @var ContainerInterface|null $container */
 		?ContainerInterface $container = null,
 		?Config             $config = null
 	) {

@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Strux\Bootstrapping\Registry;
 
-use Psr\Container\ContainerInterface;
 use ReflectionClass;
 use ReflectionException;
 use Strux\Component\Config\DirectoryInterface;
 use Strux\Component\Config\DirectoryResolver;
 use Strux\Foundation\Application;
+use Strux\Foundation\ContainerInterface;
 use Strux\Support\ContainerBridge;
 
 class AppRegistry extends ServiceRegistry
 {
-	protected ?ContainerInterface $container;
 
 	/**
 	 * @var array<int, object>

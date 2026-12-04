@@ -21,6 +21,6 @@ class MaxLength implements RulesInterface
             return null;
         }
 
-        return strlen($value) <= $this->max ? $this->message : null;
+        return strlen($value) > $this->max ? $this->message : null;
     }
 }

@@ -19,7 +19,7 @@ class Integer implements RulesInterface
             return null;
         }
 
-        if (!filter_var($value, FILTER_VALIDATE_INT)) {
+        if (filter_var($value, FILTER_VALIDATE_INT) === false) {
             return $this->message;
         }
 

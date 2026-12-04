@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Strux\Foundation;
 
 use Closure;
-use Psr\Container\ContainerInterface;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionNamedType;

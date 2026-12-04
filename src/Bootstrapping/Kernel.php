@@ -7,8 +7,10 @@ namespace Strux\Bootstrapping;
 use Dotenv\Dotenv;
 use Dotenv\Exception\InvalidPathException;
 use Dotenv\Exception\ValidationException;
+use Dotenv\Repository\Adapter\PutenvAdapter;
+use Dotenv\Repository\RepositoryBuilder;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\ContainerInterface;
+use Psr\Container\ContainerInterface as PsrContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use ReflectionException;
 use Strux\Bootstrapping\Registry\AppRegistry;
@@ -17,6 +19,7 @@ use Strux\Component\Config\DirectoryInterface;
 use Strux\Component\Config\DirectoryResolver;
 use Strux\Foundation\Application;
 use Strux\Foundation\Container;
+use Strux\Foundation\ContainerInterface as StruxContainerInterface;
 use Strux\Support\ContainerBridge;
 
 /**
@@ -45,7 +48,12 @@ class Kernel
          */
         if (class_exists(Dotenv::class) && file_exists($rootPath . '/.env')) {
             try {
-                $dotenv = Dotenv::createImmutable($rootPath);
+                // Read existing process variables before .env without writing to putenv.
+                $repository = RepositoryBuilder::createWithDefaultAdapters()
+                    ->addReader(PutenvAdapter::class)
+                    ->immutable()
+                    ->make();
+                $dotenv = Dotenv::create($repository, $rootPath);
                 $dotenv->load();
             } catch (InvalidPathException | ValidationException $e) {
                 error_log("FATAL: Dotenv Exception: " . $e->getMessage());
@@ -60,7 +68,8 @@ class Kernel
          * -------------------------------------------------------------------------
          */
         $container = new Container();
-        $container->singleton(ContainerInterface::class, $container);
+        $container->singleton(PsrContainerInterface::class, $container);
+        $container->singleton(StruxContainerInterface::class, $container);
         ContainerBridge::setContainer($container);
 
         /**

@@ -478,7 +478,8 @@ php bin/console queue:start                          # Start queue worker
 # Other
 php bin/console auth:init                           # Scaffold auth system
 php bin/console session:init                        # Create session table
-php bin/console run                                 # Start dev server on :8000
+php bin/console run [port] [--host=] [--port=]       # Start dev server (e.g. run 8080 or --port=8080)
+php bin/console serve                               # Alias for run
 ```
 
 ---

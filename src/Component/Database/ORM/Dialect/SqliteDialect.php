@@ -36,7 +36,12 @@ class SqliteDialect extends SqlDialect
     {
         $columnsSql = implode(', ', $columns);
         
-        // Convert MySQL AUTO_INCREMENT to SQLite AUTOINCREMENT
+        // SQLite requires the exact INTEGER PRIMARY KEY AUTOINCREMENT form.
+        $columnsSql = preg_replace(
+            '/\b(?:INT|INTEGER)\s+(?:UNSIGNED\s+)?AUTO_INCREMENT\s+(?:NOT\s+NULL\s+)?PRIMARY\s+KEY\b/i',
+            'INTEGER PRIMARY KEY AUTOINCREMENT',
+            $columnsSql
+        );
         $columnsSql = str_ireplace('AUTO_INCREMENT', 'AUTOINCREMENT', $columnsSql);
         
         // Remove UNSIGNED

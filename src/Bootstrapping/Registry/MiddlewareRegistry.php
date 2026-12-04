@@ -115,10 +115,8 @@ class MiddlewareRegistry extends ServiceRegistry
                     "error" => function (ServerRequestInterface $request, ResponseInterface $response, $args) {
                         $data["status"] = "error";
                         $data["message"] = $args["message"];
-                        return $response
-                            ->withHeader("Content-Type", "application/json")
-                            ->getBody()
-                            ->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+                        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+                        return $response->withStatus(403)->withHeader("Content-Type", "application/json");
                     }
                 ])
             );
