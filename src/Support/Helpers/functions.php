@@ -406,29 +406,28 @@ if (!function_exists('time_ago')) {
 
         $diff = $now->diff($ago);
 
-        $diff->w = floor($diff->d / 7);
-        $diff->d -= $diff->w * 7;
+        $units = [
+            'year' => $diff->y,
+            'month' => $diff->m,
+            'week' => intdiv($diff->d, 7),
+            'day' => $diff->d % 7,
+            'hour' => $diff->h,
+            'minute' => $diff->i,
+            'second' => $diff->s,
+        ];
 
-        $string = array(
-            'y' => 'year',
-            'm' => 'month',
-            'w' => 'week',
-            'd' => 'day',
-            'h' => 'hour',
-            'i' => 'minute',
-            's' => 'second',
-        );
-        foreach ($string as $k => &$v) {
-            if ($diff->$k) {
-                $v = $diff->$k . ' ' . $v . ($diff->$k > 1 ? 's' : '');
-            } else {
-                unset($string[$k]);
+        $parts = [];
+        foreach ($units as $unit => $amount) {
+            if ($amount > 0) {
+                $parts[] = $amount . ' ' . $unit . ($amount > 1 ? 's' : '');
             }
         }
 
-        if (!$full)
-            $string = array_slice($string, 0, 1);
-        return $string ? implode(', ', $string) . ' ago' : 'just now';
+        if (!$full) {
+            $parts = array_slice($parts, 0, 1);
+        }
+
+        return $parts ? implode(', ', $parts) . ' ago' : 'just now';
     }
 }
 
