@@ -127,19 +127,14 @@ class ServerRequestCreator
     private function createUploadedFileFromSpec(array $spec): UploadedFileInterface
     {
         $stream = null;
-        // Only attempt to create a stream if the upload was successful.
         if ($spec['error'] === UPLOAD_ERR_OK) {
             try {
-                // This can still fail if tmp_name is invalid for some reason.
                 $stream = $this->streamFactory->createStreamFromFile($spec['tmp_name']);
             } catch (\RuntimeException $e) {
-                // If stream creation fails, treat it as a write error.
                 $spec['error'] = UPLOAD_ERR_CANT_WRITE;
             }
         }
 
-        // If there was any error (including NO_FILE) or stream creation failed,
-        // create an empty stream for the UploadedFile object.
         if ($stream === null) {
             $stream = $this->streamFactory->createStream();
         }

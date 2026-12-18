@@ -13,7 +13,7 @@ class ServerRequest extends Request implements ServerRequestInterface
     private array $cookieParams = [];
     private array $queryParams = [];
     private ?array $uploadedFiles = null;
-    private $parsedBody;
+    private array|object|null $parsedBody = null;
     private array $attributes = [];
 
     public function __construct(

@@ -59,7 +59,8 @@ class UploadedFile implements UploadedFileInterface
     public function moveTo(string $targetPath): void
     {
         $this->validateActive();
-        if (!is_string($targetPath) || $targetPath === '') throw new InvalidArgumentException('Invalid path provided for move; must be a non-empty string');
+        if (!is_string($targetPath) || $targetPath === '')
+            throw new InvalidArgumentException('Invalid path provided for move; must be a non-empty string');
         if ($this->file !== null) {
             $this->moved = rename($this->file, $targetPath);
         } else {
