@@ -556,7 +556,25 @@ if (!function_exists('app')) {
      */
     function app(): \Strux\Foundation\Application
     {
-        return ContainerBridge::resolve(\Strux\Foundation\Application::class);
+        $application = ContainerBridge::getApplication();
+        if ($application !== null) {
+            return $application;
+        }
+
+        if (ContainerBridge::hasContainer()) {
+            throw new \LogicException('The application is not available yet during bootstrap.');
+        }
+
+        if (!defined('ROOT_PATH')) {
+            throw new \RuntimeException('Define ROOT_PATH before calling app().');
+        }
+
+        $appClass = class_exists(\App\App::class)
+            && is_subclass_of(\App\App::class, \Strux\Foundation\Application::class)
+            ? \App\App::class
+            : null;
+
+        return \Strux\Bootstrapping\Kernel::create(rootPath: ROOT_PATH, appClass: $appClass);
     }
 }
 
@@ -575,7 +593,7 @@ if (!function_exists('db')) {
 if (!function_exists('user')) {
     /**
      * Get the currently authenticated user.
-     * 
+     *
      * @return \Strux\Auth\Entity\User|\App\Domain\Identity\Entity\User|null
      */
     function user()

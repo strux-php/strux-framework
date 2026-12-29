@@ -39,6 +39,24 @@ cd my-app
 php bin/console run
 ```
 
+### Quick application
+
+In the public entry point, define the project root and load Composer. The first
+`app()` call creates the application; later calls return the same instance.
+
+```php
+define('ROOT_PATH', dirname(__DIR__));
+require_once ROOT_PATH . '/vendor/autoload.php';
+
+app()->get('/test', fn() => response('Hello world'));
+app()->run();
+```
+
+If the project defines `App\App` as a subclass of `Strux\Foundation\Application`,
+`app()` uses it. Otherwise it uses the framework's `Application` class. You can
+still call `App::create(rootPath: ROOT_PATH)` explicitly to supply directory
+overrides or an application class before using `app()`.
+
 ---
 
 ## Configuration

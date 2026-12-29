@@ -62,19 +62,12 @@ class CsrfProtectionMiddleware implements MiddlewareInterface
 		$request = $request->withAttribute('csrf_token', $token);
 		$request = $request->withAttribute('csrf_field_name', $this->formFieldName);
 
-		$this->logger?->info('Post info.', [
-			'post' => $request
-		]);
 		// dump($request);
 		//}
 
 		if (in_array(strtoupper($request->getMethod()), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
 			$submittedToken = $this->getSubmittedToken($request);
 			$sessionToken = $this->session->get($this->sessionKey);
-			$this->logger?->warning('CSRF request data.', [
-				'submittedToken' => $submittedToken,
-				'sessionToken' => $sessionToken
-			]);
 
 			if (!$sessionToken || !$submittedToken || !$this->verifyToken($submittedToken, $sessionToken)) {
 				$this->logger?->warning('CSRF token validation failed.', [

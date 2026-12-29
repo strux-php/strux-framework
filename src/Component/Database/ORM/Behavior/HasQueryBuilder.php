@@ -491,7 +491,7 @@ trait HasQueryBuilder
 
     // --- Retrieval ---
 
-    protected function exists(): bool
+    protected function queryExists(): bool
     {
         $checkBuilder = static::query();
         $this->_copyQueryState($this->_getQueryBuilderInstance(), $checkBuilder);

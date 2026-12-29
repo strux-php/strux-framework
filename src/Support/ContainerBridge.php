@@ -8,6 +8,7 @@ use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Strux\Component\Exceptions\Container\ContainerException;
+use Strux\Foundation\Application;
 
 /**
  * Class ContainerBridge
@@ -18,6 +19,7 @@ use Strux\Component\Exceptions\Container\ContainerException;
 class ContainerBridge
 {
     private static ?ContainerInterface $container = null;
+    private static ?Application $application = null;
 
     /**
      * Sets the global container instance.
@@ -29,6 +31,28 @@ class ContainerBridge
     public static function setContainer(ContainerInterface $containerInstance): void
     {
         self::$container = $containerInstance;
+        self::$application = null;
+    }
+
+    public static function hasContainer(): bool
+    {
+        return self::$container !== null;
+    }
+
+    public static function reset(): void
+    {
+        self::$container = null;
+        self::$application = null;
+    }
+
+    public static function setApplication(Application $application): void
+    {
+        self::$application = $application;
+    }
+
+    public static function getApplication(): ?Application
+    {
+        return self::$application;
     }
 
     /**

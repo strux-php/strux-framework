@@ -102,6 +102,9 @@ abstract class Model implements Builder
      */
     public function exists(): bool
     {
+        if ($this->_isQueryBuilderInstance) {
+            return $this->queryExists();
+        }
         return $this->_exists;
     }
 

@@ -41,6 +41,27 @@ class Kernel
      */
     public static function create(string $rootPath, ?string $appClass = null, array $directories = []): Application
     {
+        $previousContainer = ContainerBridge::hasContainer() ? ContainerBridge::getContainer() : null;
+        $previousApplication = ContainerBridge::getApplication();
+
+        try {
+            return self::bootstrap($rootPath, $appClass, $directories);
+        } catch (\Throwable $e) {
+            if ($previousContainer === null) {
+                ContainerBridge::reset();
+            } else {
+                ContainerBridge::setContainer($previousContainer);
+                if ($previousApplication !== null) {
+                    ContainerBridge::setApplication($previousApplication);
+                }
+            }
+
+            throw $e;
+        }
+    }
+
+    private static function bootstrap(string $rootPath, ?string $appClass, array $directories): Application
+    {
         /**
          * -------------------------------------------------------------------------
          * Load Environment Variables
@@ -125,8 +146,17 @@ class Kernel
             throw new \RuntimeException("Application class '$appClassName' not found.");
         }
 
+        if (!is_a($appClassName, Application::class, true)) {
+            throw new \RuntimeException("Application class '$appClassName' must extend " . Application::class . '.');
+        }
+
         /** @var Application $app */
         $app = new $appClassName($container, $rootPath);
+        $container->singleton(Application::class, $app);
+        if ($appClassName !== Application::class) {
+            $container->singleton($appClassName, $app);
+        }
+        ContainerBridge::setApplication($app);
         $framework->init($app);
 
         return $app;

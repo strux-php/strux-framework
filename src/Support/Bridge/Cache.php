@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Strux\Support\Bridge;
 
-use DateInterval;
 use Psr\SimpleCache\CacheInterface;
 use Strux\Support\FrameworkBridge;
 
