@@ -121,6 +121,17 @@ class Router
 
     public function addRouteDefinition(array|string $httpMethods, string $uri, mixed $handler): self
     {
+        $methods = [];
+        foreach ((array) $httpMethods as $method) {
+            if (!is_string($method) || !in_array(strtoupper($method), self::HTTP_METHODS, true)) {
+                throw new InvalidArgumentException(is_string($method) ? "Unsupported HTTP method: {$method}" : 'HTTP methods must be strings.');
+            }
+            $methods[] = strtoupper($method);
+        }
+        if (!$methods) {
+            throw new InvalidArgumentException('At least one HTTP method is required.');
+        }
+        $methods = array_unique($methods);
         // $this->lastAddedRedirectRouteKey = null;
         $this->lastAddedRouteKeys = [];
 
@@ -140,7 +151,6 @@ class Router
         }
 
 
-        $methods = array_map('strtoupper', (array) $httpMethods);
         $paramDefinitions = [];
         $regex = $this->compileUriToRegex($fullUri, $paramDefinitions);
 
@@ -157,9 +167,6 @@ class Router
         ];
 
         foreach ($methods as $method) {
-            if (!in_array($method, self::HTTP_METHODS)) {
-                throw new InvalidArgumentException("Unsupported HTTP method: {$method}");
-            }
             $routeEntry = $baseRouteStructure;
             $routeEntry['method'] = $method;
             $this->routes[] = $routeEntry;
@@ -279,6 +286,16 @@ class Router
     public function any(string $uri, mixed $handler): self
     {
         return $this->addRouteDefinition(self::HTTP_METHODS, $uri, $handler);
+    }
+
+    /**
+     * Register a route for the specified HTTP methods.
+     *
+     * @param string[] $methods
+     */
+    public function match(array $methods, string $uri, mixed $handler): self
+    {
+        return $this->addRouteDefinition($methods, $uri, $handler);
     }
 
     public function addRedirect(string $fromPath, string $toTarget, int $statusCode = 301, ?string $routeNameTarget = null, ?array $targetAction = null): self

@@ -60,7 +60,7 @@ trait WillAuthenticate
     {
         $roles = is_array($roles) ? $roles : [$roles];
 
-        if ($this->roles->isEmpty()) {
+        if (!isset($this->roles) || $this->roles->isEmpty()) {
             $this->roles = $this->__get('roles');
         }
 
@@ -84,14 +84,14 @@ trait WillAuthenticate
     {
         $permissions = is_array($permissions) ? $permissions : [$permissions];
 
-        if ($this->roles->isEmpty()) {
+        if (!isset($this->roles) || $this->roles->isEmpty()) {
             $this->__get('roles');
         }
 
         /** @var Roles $role */
         foreach ($this->roles as $role) {
             if (!isset($role->permissions) || $role->permissions->isEmpty()) {
-                $role->permissions;
+                $role->__get('permissions');
             }
 
             /** @var Permissions $permission */

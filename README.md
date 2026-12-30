@@ -123,7 +123,21 @@ var/          # Cache, logs, sessions
 
 ## Routing
 
-Routes are defined via PHP attributes directly on controller methods:
+Quick applications can register routes directly on the application.
+
+```php
+app()->any('/webhook', fn() => response('Received'));
+
+app()->match(['GET', 'POST'], '/contact', fn() => response('Contact'));
+```
+
+`any()` registers all methods in `Router::HTTP_METHODS` (`GET`, `POST`,
+`PUT`, `PATCH`, `DELETE`, `OPTIONS`, and `HEAD`). `match()` registers only
+the supplied methods. Method names are case-insensitive. Empty lists and
+unsupported methods throw `InvalidArgumentException`. Both methods return
+the router, so route names and middleware can be chained.
+
+Routes can also be defined via PHP attributes on controller methods.
 
 ```php
 use Strux\Component\Routing\Attributes\Route;

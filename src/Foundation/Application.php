@@ -362,6 +362,32 @@ class Application
     }
 
     /**
+     * Register a route for all supported HTTP methods.
+     */
+    public function any(string $uri, callable|array $action): Router
+    {
+        try {
+            return $this->getRouter()->any($uri, $action);
+        } catch (Throwable $e) {
+            throw new RuntimeException('Router service not found in container.', 0, $e);
+        }
+    }
+
+    /**
+     * Register a route for the specified HTTP methods.
+     *
+     * @param string[] $methods
+     */
+    public function match(array $methods, string $uri, callable|array $action): Router
+    {
+        try {
+            return $this->getRouter()->match($methods, $uri, $action);
+        } catch (Throwable $e) {
+            throw new RuntimeException('Router service not found in container.', 0, $e);
+        }
+    }
+
+    /**
      * Register a Route Group.
      *
      * @param array $attributes

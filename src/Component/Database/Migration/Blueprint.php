@@ -39,6 +39,7 @@ class Blueprint
             'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
             'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
             'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+            'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
             default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
         };
 
@@ -141,17 +142,23 @@ class Blueprint
                             continue;
                         }
 
-                        $sql[$constraintName] = sprintf(
-                        /** @lang text */
-                            "ALTER TABLE `%s` ADD CONSTRAINT `%s` FOREIGN KEY (`%s`) REFERENCES `%s` (`%s`) ON DELETE %s ON UPDATE %s",
+                        $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
+                        $query = sprintf(
+                            "ALTER TABLE `%s` ADD CONSTRAINT `%s` FOREIGN KEY (`%s`) REFERENCES `%s` (`%s`)",
                             $tableName,
                             $constraintName,
                             $foreignKeyColumn,
                             $relatedTable,
-                            $ownerKeyColumn,
-                            $onDelete,
-                            $onUpdate
+                            $ownerKeyColumn
                         );
+                        if ($driver === 'oci') {
+                            if (in_array($onDelete, ['CASCADE', 'SET NULL'], true)) {
+                                $query .= " ON DELETE $onDelete";
+                            }
+                        } else {
+                            $query .= " ON DELETE $onDelete ON UPDATE $onUpdate";
+                        }
+                        $sql[$constraintName] = $query;
 
                         $processedColumns[] = $foreignKeyColumn;
                     }
@@ -254,6 +261,7 @@ class Blueprint
                     'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
                     'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                     'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                    'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                     default => throw new \Exception("Unsupported database driver: $driver"),
                 };
 
@@ -274,6 +282,7 @@ class Blueprint
                     'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
                     'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                     'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                    'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                     default => throw new \Exception("Unsupported database driver: $driver"),
                 };
 
@@ -379,19 +388,27 @@ class Blueprint
 
             // SKIP IF EXISTS
             if (!in_array($fk1Name, $existingConstraints)) {
-                $sql[$fk1Name] = sprintf(
-                    "ALTER TABLE `%s` ADD CONSTRAINT `%s` FOREIGN KEY (`%s`) REFERENCES `%s` (`%s`) ON DELETE CASCADE ON UPDATE CASCADE",
+                $query = sprintf(
+                    "ALTER TABLE `%s` ADD CONSTRAINT `%s` FOREIGN KEY (`%s`) REFERENCES `%s` (`%s`) ON DELETE CASCADE",
                     $pivotTable, $fk1Name, $foreignPivotKey, $currentTable, $ownerKey1
                 );
+                if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'oci') {
+                    $query .= ' ON UPDATE CASCADE';
+                }
+                $sql[$fk1Name] = $query;
             }
 
             $fk2Name = "fk_{$pivotTable}_{$relatedPivotKey}";
             // SKIP IF EXISTS
             if (!in_array($fk2Name, $existingConstraints)) {
-                $sql[$fk2Name] = sprintf(
-                    "ALTER TABLE `%s` ADD CONSTRAINT `%s` FOREIGN KEY (`%s`) REFERENCES `%s` (`%s`) ON DELETE CASCADE ON UPDATE CASCADE",
+                $query = sprintf(
+                    "ALTER TABLE `%s` ADD CONSTRAINT `%s` FOREIGN KEY (`%s`) REFERENCES `%s` (`%s`) ON DELETE CASCADE",
                     $pivotTable, $fk2Name, $relatedPivotKey, $relatedTable, $ownerKey2
                 );
+                if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'oci') {
+                    $query .= ' ON UPDATE CASCADE';
+                }
+                $sql[$fk2Name] = $query;
             }
         }
 
@@ -417,6 +434,10 @@ class Blueprint
     {
         if (!class_exists($class)) return "INT";
 
+        $defaultIntType = $db && $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci'
+            ? (new \Strux\Component\Database\ORM\Dialect\OracleDialect())->translateType('INT')
+            : 'INT';
+
         $reflection = new ReflectionClass($class);
         foreach ($reflection->getProperties() as $property) {
             if ($property->getAttributes(Id::class)[0] ?? null) {
@@ -428,10 +449,10 @@ class Blueprint
                         return self::mapFieldToSql($instance->type, $instance->length ?? 255, $db);
                     }
                 }
-                return "INT";
+                return $defaultIntType;
             }
         }
-        return "INT";
+        return $defaultIntType;
     }
 
     private static function mapFieldToSql(Field $field, int $length = 255, ?PDO $db = null): string
@@ -444,6 +465,7 @@ class Blueprint
                 'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
                 default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
             };
@@ -493,12 +515,16 @@ class Blueprint
                 'mysql' => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
                 default => throw new \Exception("Unsupported database driver: $driver"),
             };
             $result = $db->query($dialect->buildTableExistsQuery($table));
             return $result && count($result->fetchAll()) > 0;
         } catch (\Exception $e) {
+            if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci') {
+                throw $e;
+            }
             return false;
         }
     }
@@ -511,6 +537,7 @@ class Blueprint
                 'mysql' => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
                 default => throw new \Exception("Unsupported database driver: $driver"),
             };
@@ -527,6 +554,9 @@ class Blueprint
             }
             return $columns;
         } catch (\Exception $e) {
+            if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci') {
+                throw $e;
+            }
             echo "Error in getTableColumns: " . $e->getMessage() . "\n";
             return [];
         }
@@ -540,6 +570,7 @@ class Blueprint
                 'mysql' => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
                 default => throw new \Exception("Unsupported database driver: $driver"),
             };
@@ -552,6 +583,9 @@ class Blueprint
             }
             return $constraints;
         } catch (\Exception $e) {
+            if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci') {
+                throw $e;
+            }
             return [];
         }
     }

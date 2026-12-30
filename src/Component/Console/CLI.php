@@ -311,6 +311,9 @@ class CLI
             echo "Error: Missing arguments for command '$commandInput'.\n";
         } catch (Exception $e) {
             echo "Error: " . $e->getMessage() . "\n";
+            if (str_starts_with($commandInput, 'db:')) {
+                exit(1);
+            }
         }
         echo "\n";
     }
@@ -380,10 +383,14 @@ class CLI
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 default => throw new Exception('Unsupported database driver.'),
             };
             return $pdo->query($dialect->buildTableExistsQuery($table))->fetchColumn() !== false;
         } catch (Exception $e) {
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci') {
+                throw $e;
+            }
             return false;
         }
     }

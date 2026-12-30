@@ -46,6 +46,7 @@ class MigrationWriter
         $reversedUp = array_reverse($upQueries);
 
         $dialect = null;
+        $driver = null;
         if ($this->db) {
             $driver = $this->db->getAttribute(\PDO::ATTR_DRIVER_NAME);
             $dialect = match ($driver) {
@@ -53,6 +54,7 @@ class MigrationWriter
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
             };
         }
@@ -61,11 +63,21 @@ class MigrationWriter
             // 1. CREATE TABLE -> DROP TABLE
             if (preg_match('/CREATE TABLE (?:IF NOT EXISTS )?`?([^`\s]+)`?/i', $query, $matches)) {
                 $table = $matches[1];
-                $down[] = "DROP TABLE IF EXISTS `$table`;";
+                if ($driver === 'oci' && $dialect) {
+                    $table = trim($table, '`"');
+                    $down[] = 'DROP TABLE ' . $dialect->quoteTable($table) . ';';
+                } else {
+                    $down[] = "DROP TABLE IF EXISTS `$table`;";
+                }
                 continue;
             }
 
             // 2. ADD COLUMN -> DROP COLUMN
+            if ($driver === 'oci' && $dialect && preg_match('/ALTER TABLE\s+"([^"]+)"\s+ADD\s*\(\s*`?([^`"\s\)]+)/i', $query, $matches)) {
+                $down[] = $dialect->buildDropColumnQuery($matches[1], $matches[2]) . ';';
+                continue;
+            }
+
             if (preg_match('/ALTER TABLE `?([^`\s]+)`? ADD COLUMN `?([^`\s]+)`?/i', $query, $matches)) {
                 $table = $matches[1];
                 $column = $matches[2];

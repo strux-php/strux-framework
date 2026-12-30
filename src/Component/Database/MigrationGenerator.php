@@ -158,16 +158,23 @@ class MigrationGenerator
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
             };
 
             $stmt = $this->db->query($dialect->buildShowIndexesQuery($tableName));
             $indexes = [];
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                $indexes[] = $row['Key_name'];
+                $indexName = $row['Key_name'] ?? $row['key_name'] ?? $row['INDEX_NAME'] ?? null;
+                if ($indexName !== null) {
+                    $indexes[] = $indexName;
+                }
             }
             return $indexes;
         } catch (Exception $e) {
+            if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci') {
+                throw $e;
+            }
             return [];
         }
     }

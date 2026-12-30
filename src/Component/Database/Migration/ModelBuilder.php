@@ -52,6 +52,7 @@ class ModelBuilder
             'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
             'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
             'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+            'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
             'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
             default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
         };
@@ -114,6 +115,7 @@ class ModelBuilder
             'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
             'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
             'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+            'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
             'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
             default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
         };
@@ -226,7 +228,10 @@ class ModelBuilder
         $definition = "`$colName` $type";
 
         $isPk = $idAttr !== null;
-        if ($isPk && $idAttr?->autoincrement && $isFirstAutoIncrementPk && (str_contains($type, 'INT') || str_contains($type, 'int'))) {
+        $driver = $this->db?->getAttribute(PDO::ATTR_DRIVER_NAME);
+        $isOracleNumeric = $driver === 'oci' && preg_match('/\A(?:NUMBER|DECIMAL)\b/i', $type) === 1;
+        if ($isPk && $idAttr?->autoincrement && $isFirstAutoIncrementPk
+            && (str_contains($type, 'INT') || str_contains($type, 'int') || $isOracleNumeric)) {
             $definition .= " AUTO_INCREMENT";
         }
 
@@ -342,6 +347,7 @@ class ModelBuilder
                 'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
                 default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
             };
@@ -365,6 +371,9 @@ class ModelBuilder
             }
             return $columns;
         } catch (\Exception $e) {
+            if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci') {
+                throw $e;
+            }
             return [];
         }
     }
@@ -381,6 +390,7 @@ class ModelBuilder
                 'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
                 'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
                 'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+                'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
                 'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
                 default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
             };
@@ -388,6 +398,9 @@ class ModelBuilder
             $result = $this->db->query($dialect->buildTableExistsQuery($table));
             return $result && count($result->fetchAll()) > 0;
         } catch (\Exception $e) {
+            if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci') {
+                throw $e;
+            }
             return false;
         }
     }
@@ -400,6 +413,7 @@ class ModelBuilder
             'mariadb' => new \Strux\Component\Database\ORM\Dialect\MariaDbDialect(),
             'pgsql' => new \Strux\Component\Database\ORM\Dialect\PostgresDialect(),
             'sqlite' => new \Strux\Component\Database\ORM\Dialect\SqliteDialect(),
+            'oci' => new \Strux\Component\Database\ORM\Dialect\OracleDialect(),
             'sqlsrv' => new \Strux\Component\Database\ORM\Dialect\SqlServerDialect(),
             default => new \Strux\Component\Database\ORM\Dialect\MySqlDialect(),
         };
@@ -412,7 +426,8 @@ class ModelBuilder
                     return "ENUM($enumStr)";
                 }
             } else {
-                return "VARCHAR($length)";
+                $enumType = "VARCHAR($length)";
+                return $driver === 'oci' ? $dialect->translateType($enumType) : $enumType;
             }
         }
 

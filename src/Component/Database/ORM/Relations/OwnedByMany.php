@@ -99,7 +99,10 @@ class OwnedByMany extends Relation
             $placeholders[] = '?';
         }
 
-        $sql = "INSERT INTO {$this->pivotTable} (" . implode(', ', $columns) . ")
+        $dialect = $this->parent->getDialect();
+        $quotedColumns = implode(', ', array_map([$dialect, 'quote'], $columns));
+        $table = $dialect->quoteTable($this->pivotTable);
+        $sql = "INSERT INTO {$table} ({$quotedColumns})
                 VALUES (" . implode(', ', $placeholders) . ")";
 
         $stmt = $db->prepare($sql);
@@ -133,7 +136,11 @@ class OwnedByMany extends Relation
             $db = container()->get(\PDO::class);
         }
 
-        $sql = "DELETE FROM {$this->pivotTable} WHERE {$this->foreignPivotKey} = ?";
+        $dialect = $this->parent->getDialect();
+        $table = $dialect->quoteTable($this->pivotTable);
+        $foreignPivotKey = $dialect->quote($this->foreignPivotKey);
+        $relatedPivotKey = $dialect->quote($this->relatedPivotKey);
+        $sql = "DELETE FROM {$table} WHERE {$foreignPivotKey} = ?";
         $params = [$parentKey];
 
         if (!is_null($ids)) {
@@ -145,7 +152,7 @@ class OwnedByMany extends Relation
 
             if (!empty($ids)) {
                 $placeholders = implode(',', array_fill(0, count($ids), '?'));
-                $sql .= " AND {$this->relatedPivotKey} IN ($placeholders)";
+                $sql .= " AND {$relatedPivotKey} IN ($placeholders)";
                 $params = array_merge($params, $ids);
             }
         }
