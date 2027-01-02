@@ -39,6 +39,11 @@ class StruxExtension extends AbstractExtension
             // --- Formatting & Utilities ---
             new TwigFunction('time_ago', 'time_ago'),
             new TwigFunction('env', 'env'),
+            new TwigFunction('config', 'config'),
+            new TwigFunction('session', 'session'),
+            new TwigFunction('cache', 'cache'),
+            new TwigFunction('logger', 'logger'),
+            new TwigFunction('storage_path', 'storage_path'),
 
             // --- HTML Output Helpers ---
             // We add ['is_safe' => ['html']] so Twig doesn't escape the HTML tags (like <input>)
